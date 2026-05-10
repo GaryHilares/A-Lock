@@ -4,8 +4,11 @@
  * Demonstrates the workflow from example.md using real HTTP calls against a
  * live A-Lock server and real file I/O.
  *
- * Setup required:
+ * By default the test uses an in-memory repository so it runs with no external
+ * dependencies. To run against the real staging PostgreSQL instead:
+ *
  *   docker compose -f docker-compose.staging.yml up -d
+ *   USE_STAGING_DB=true npm run test:e2e
  *
  * The test:
  *   1. Initialises a working directory with the original story and character profiles.
@@ -22,7 +25,9 @@ import * as fs from "fs/promises";
 import * as http from "http";
 import * as path from "path";
 import { Pool } from "pg";
+import { InMemoryLockRepository } from "../../src/infrastructure/database/InMemoryLockRepository";
 import { PostgresLockRepository } from "../../src/infrastructure/database/PostgresLockRepository";
+import { ILockRepository } from "../../src/domain/repositories/ILockRepository";
 import { createApp } from "../../src/interfaces/http/app";
 
 // ---------------------------------------------------------------------------
@@ -40,11 +45,11 @@ const WORKDIR = path.resolve(__dirname, "workdir");
  */
 const WARRIOR_PROFILE_UPDATED = `\
 Gaunt and visibly failing — arms tremble when he raises his sword; knees buckle
-on uneven ground. He wins nothing on skill. What he has instead is a killing
-intent so absolute, so stripped of fear and hope and survival instinct, that
-opponents mistake it for something supernatural. He does not fight to survive.
-He fights because something inside him demands blood with the totality of a law
-of nature, and that demand has never once gone quiet.
+on uneven ground. He wins nothing on skill. What he has instead is a killing intent
+so absolute, so stripped of fear and hope and survival instinct, that opponents
+mistake it for something supernatural. He does not fight to survive. He fights
+because something inside him demands blood with the totality of a law of nature,
+and that demand has never once gone quiet.
 `;
 
 /**
@@ -67,22 +72,38 @@ const WARRIOR_PARA_2_UPDATED =
   "Blades found the gaps in his guard because his guard was riddled with them. " +
   "He tasted the dirt of a hundred different soils, and it took him longer each time to peel himself back up off of it. " +
   "What gave even the boldest of his opponents pause before delivering the finishing blow was his eyes. " +
-  "There was something in them that did not belong to a weak man — " +
-  "a hunger so absolute, so scorched clean of everything else, that looking into it felt like peering down the throat of a furnace. " +
+  "There was in them a killing intent so pure, so stripped of fear and hope and survival instinct, " +
+  "that it had ceased to resemble emotion and become something more like weather — " +
+  "a fact about the world that operated regardless of what anyone thought about it. " +
   "He did not fight to survive. He fought because something inside him demanded blood with the totality of a law of nature, " +
   "and that demand had never once gone quiet.";
 
 // ---------------------------------------------------------------------------
-// Staging database pool
+// Repository selection
 // ---------------------------------------------------------------------------
 
-const STAGING_POOL = new Pool({
-  host: process.env["DB_HOST"] ?? "localhost",
-  port: parseInt(process.env["DB_PORT"] ?? "5433", 10),
-  database: process.env["DB_NAME"] ?? "alock_staging",
-  user: process.env["DB_USER"] ?? "alock_staging_user",
-  password: process.env["DB_PASSWORD"] ?? "staging_password",
-});
+/**
+ * When USE_STAGING_DB=true, connects to the dockerised staging PostgreSQL.
+ * Otherwise falls back to the in-memory repository so the test runs without
+ * any external dependencies.
+ */
+const USE_STAGING_DB = process.env["USE_STAGING_DB"] === "true";
+
+let stagingPool: Pool | null = null;
+
+function buildRepository(): ILockRepository {
+  if (USE_STAGING_DB) {
+    stagingPool = new Pool({
+      host: process.env["DB_HOST"] ?? "localhost",
+      port: parseInt(process.env["DB_PORT"] ?? "5433", 10),
+      database: process.env["DB_NAME"] ?? "alock_staging",
+      user: process.env["DB_USER"] ?? "alock_staging_user",
+      password: process.env["DB_PASSWORD"] ?? "staging_password",
+    });
+    return new PostgresLockRepository(stagingPool);
+  }
+  return new InMemoryLockRepository();
+}
 
 // ---------------------------------------------------------------------------
 // HTTP helper
@@ -390,7 +411,7 @@ let baseUrl: string;
 before(async function () {
   this.timeout(20_000);
 
-  const repo = new PostgresLockRepository(STAGING_POOL);
+  const repo = buildRepository();
   const app = createApp(repo);
 
   await new Promise<void>((resolve) => {
@@ -405,11 +426,11 @@ after(async () => {
   await new Promise<void>((resolve, reject) => {
     server.close((err) => (err ? reject(err) : resolve()));
   });
-  await STAGING_POOL.end();
+  if (stagingPool) await stagingPool.end();
 });
 
 beforeEach(async () => {
-  await STAGING_POOL.query("DELETE FROM locks");
+  if (stagingPool) await stagingPool.query("DELETE FROM locks");
 
   // Rebuild workdir from scratch on each run.
   await fs.rm(WORKDIR, { recursive: true, force: true });
