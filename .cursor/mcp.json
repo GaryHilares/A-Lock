@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "a-lock": {
+      "url": "http://localhost:3000/mcp"
+    }
+  }
+}

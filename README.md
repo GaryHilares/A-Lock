@@ -186,6 +186,40 @@ Copy `.env.example` to `.env` and fill in the values.
 
 ---
 
+## MCP (Model Context Protocol)
+
+A-Lock exposes its three lock operations as MCP tools over the **Streamable HTTP transport** at `POST /mcp`. Any MCP-compatible client (Cursor, Claude Desktop, custom agents) can call these tools directly without going through the REST API.
+
+### Connecting from Cursor
+
+A `.cursor/mcp.json` is included in the repository. When the server is running locally, Cursor picks it up automatically:
+
+```json
+{
+  "mcpServers": {
+    "a-lock": {
+      "url": "http://localhost:3000/mcp"
+    }
+  }
+}
+```
+
+Point `url` at your deployed URL (e.g. `https://your-app.vercel.app/mcp`) for production use.
+
+### Available Tools
+
+| Tool | Parameters | Description |
+|------|-----------|-------------|
+| `acquire_lock` | `resourceId: string`, `agentId: string` | Atomically acquire an exclusive lock. Returns the lock JSON including `lockToken` on success. If already locked, returns who holds it — the agent should poll `get_lock_status` and retry. |
+| `release_lock` | `lockToken: string` (UUID) | Release a previously acquired lock. Returns the released lock JSON. Returns a tool error if the token is not found. |
+| `get_lock_status` | `resourceId: string` | Query whether a resource is locked. Returns `{ locked: false }` or `{ locked: true, agentId, acquiredAt }`. |
+
+### Stateless Design
+
+Each request creates a fresh server + transport pair — no session state is stored between calls. This makes the endpoint horizontally scalable and compatible with serverless deployments.
+
+---
+
 ## CI/CD
 
 GitHub Actions runs three jobs on every push:

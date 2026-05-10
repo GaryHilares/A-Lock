@@ -9,6 +9,7 @@ import { ILockRepository } from "../../domain/repositories/ILockRepository";
 import { errorHandler } from "./middleware/errorHandler";
 import { LockController } from "./controllers/LockController";
 import { createLockRouter } from "./routes/lockRoutes";
+import { createMcpHandler } from "../mcp/mcpHandler";
 
 /**
  * Composes and returns the configured Express application.
@@ -38,6 +39,8 @@ export function createApp(lockRepository: ILockRepository): Application {
   );
 
   app.use("/locks", createLockRouter(lockController));
+
+  app.post("/mcp", createMcpHandler(acquireLockUseCase, releaseLockUseCase, getLockStatusUseCase));
 
   app.get("/health", (_req, res) => {
     res.status(200).json({ status: "ok" });
