@@ -15,7 +15,7 @@
     "test:unit": "mocha --spec 'tests/unit/**/*.test.ts'",
     "test:integration": "mocha --spec 'tests/integration/**/*.test.ts'",
     "test:e2e": "mocha --spec 'tests/e2e/**/*.test.ts'",
-    "prepare": "husky"
+    "prepare": "husky || true"
   },
   "keywords": [
     "mcp",
