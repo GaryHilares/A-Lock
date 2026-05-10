@@ -1,0 +1,18 @@
+services:
+  db-staging:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: alock_staging
+      POSTGRES_USER: alock_staging_user
+      POSTGRES_PASSWORD: staging_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alock_staging_user -d alock_staging"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    tmpfs:
+      - /var/lib/postgresql/data

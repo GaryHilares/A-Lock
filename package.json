@@ -1,0 +1,68 @@
+{
+  "name": "a-lock",
+  "version": "1.0.0",
+  "description": "MCP-compatible lock server for synchronizing AI agent access to shared resources",
+  "main": "dist/interfaces/http/server.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/interfaces/http/server.js",
+    "dev": "tsx src/interfaces/http/server.ts",
+    "lint": "eslint 'src/**/*.ts' 'tests/**/*.ts'",
+    "lint:fix": "eslint 'src/**/*.ts' 'tests/**/*.ts' --fix",
+    "format": "prettier --write 'src/**/*.ts' 'tests/**/*.ts'",
+    "format:check": "prettier --check 'src/**/*.ts' 'tests/**/*.ts'",
+    "test": "mocha",
+    "test:unit": "mocha --spec 'tests/unit/**/*.test.ts'",
+    "test:integration": "mocha --spec 'tests/integration/**/*.test.ts'",
+    "prepare": "husky"
+  },
+  "keywords": [
+    "mcp",
+    "lock",
+    "ai-agents",
+    "synchronization",
+    "concurrency"
+  ],
+  "author": "GaryHilares",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "pg": "^8.13.3",
+    "uuid": "^11.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/chai": "^5.0.1",
+    "@types/chai-as-promised": "^8.0.2",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.1",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.14.1",
+    "@types/pg": "^8.11.11",
+    "@types/sinon": "^17.0.4",
+    "@types/uuid": "^10.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.31.1",
+    "@typescript-eslint/parser": "^8.31.1",
+    "chai": "^5.2.0",
+    "chai-as-promised": "^8.0.2",
+    "eslint": "^9.25.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.1",
+    "mocha": "^11.1.0",
+    "prettier": "^3.5.3",
+    "sinon": "^19.0.5",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.59.2"
+  },
+  "lint-staged": {
+    "*.ts": [
+      "eslint --fix",
+      "prettier --write"
+    ]
+  }
+}
